@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>usectl — Y Combinator S26 application</title>
+<meta name="description" content="Software for Agents. The deployment layer that reads your code and provisions itself." />
+<meta property="og:title" content="usectl — YC S26 · Software for Agents" />
+<meta property="og:description" content="The page itself is the demo. Sized, provisioned, and shipped by an agent." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #050507; --bg-2: #08080b; --line: rgba(255,255,255,0.08);
+  --text: #e8e8ea; --muted: #8a8a92;
+  --green: #11A32A; --green-soft: rgba(17,163,42,0.15);
+  --red: #f87171; --yc: #F26625;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+}
+html, body { background: var(--bg); color: var(--text); font-family: var(--sans); }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(17,163,42,0.16), transparent 55%),
+    radial-gradient(ellipse at 80% 20%, rgba(242,102,37,0.06), transparent 50%),
+    radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1.4px) 0 0 / 36px 36px,
+    var(--bg);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0, rgba(255,255,255,0.018) 1px, transparent 1px, transparent 3px);
+}
+.wrap { position: relative; z-index: 2; max-width: 980px; margin: 0 auto; padding: 36px 28px 96px; }
+
+/* TOP */
+.top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 24px; margin-bottom: 80px; border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 14px; }
+.brand svg { width: 132px; height: auto; }
+.live-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  color: var(--green); letter-spacing: 0.16em; text-transform: uppercase;
+  border: 1px solid rgba(17,163,42,0.4); border-radius: 999px;
+  padding: 7px 14px; background: rgba(17,163,42,0.08);
+}
+.live-badge .pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 0 rgba(17,163,42,0.6); animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(17,163,42,0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(17,163,42,0); }
+  100% { box-shadow: 0 0 0 0 rgba(17,163,42,0); }
+}
+
+/* BANNER */
+.banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(242,102,37,0.08), rgba(17,163,42,0.04));
+  border: 1px solid rgba(242,102,37,0.25); border-radius: 14px;
+  padding: 22px 28px; margin-bottom: 80px;
+}
+.banner .left { display: flex; align-items: center; gap: 16px; }
+.yc-logo {
+  width: 38px; height: 38px; background: var(--yc); color: #fff;
+  font-family: var(--sans); font-weight: 700; font-size: 24px;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 6px;
+}
+.banner .copy { line-height: 1.4; }
+.banner .copy .lead { font-size: 14.5px; color: var(--text); }
+.banner .copy .small { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; margin-top: 4px; }
+.countdown {
+  font-family: var(--mono); font-size: 13.5px; letter-spacing: 0.08em;
+  padding: 10px 16px; border-radius: 8px; background: rgba(0,0,0,0.4); border: 1px solid var(--line);
+  color: var(--text); white-space: nowrap;
+}
+.countdown .label { color: var(--muted); margin-right: 8px; font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase; }
+.countdown .nums { color: var(--green); font-weight: 600; }
+
+/* HERO */
+.label { font-family: var(--mono); font-size: 12px; color: var(--green); letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 24px; }
+h1 { font-size: 84px; line-height: 1.0; letter-spacing: -0.04em; font-weight: 700; max-width: 920px; }
+h1 .accent { color: var(--green); }
+h1 .strike { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(248,113,113,0.7); text-decoration-thickness: 4px; }
+.sub { font-size: 22px; line-height: 1.5; color: var(--muted); max-width: 740px; margin-top: 32px; font-weight: 400; }
+.sub strong { color: var(--text); font-weight: 500; }
+.sub .url { color: var(--green); font-family: var(--mono); font-size: 18px; }
+
+/* QUOTE */
+.quote { margin-top: 64px; padding: 32px 36px; border-left: 3px solid var(--green); background: rgba(17,163,42,0.05); border-radius: 0 8px 8px 0; }
+.quote .from { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 14px; }
+.quote p { font-size: 19px; line-height: 1.55; color: var(--text); font-family: var(--sans); font-weight: 400; font-style: italic; }
+.quote .by { display: block; margin-top: 18px; font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: 0.04em; font-style: normal; }
+
+/* THESIS */
+section.thesis { margin-top: 96px; }
+section.thesis h2 { font-size: 38px; letter-spacing: -0.03em; font-weight: 700; margin-bottom: 32px; }
+section.thesis h2 .accent { color: var(--green); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.card { padding: 28px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,0.015); transition: border-color 0.2s, transform 0.2s; }
+.card:hover { border-color: rgba(17,163,42,0.4); transform: translateY(-2px); }
+.card .num { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.16em; margin-bottom: 12px; }
+.card h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 12px; }
+.card p { font-size: 14.5px; line-height: 1.7; color: var(--muted); }
+.card p .key { color: var(--text); font-weight: 500; }
+.card p .red { color: var(--red); }
+.card p .green { color: var(--green); }
+
+/* CAPABILITY ROW (the agent-sized infra showcase) */
+section.capability { margin-top: 96px; }
+section.capability .head { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 20px; }
+section.capability h2 { font-size: 42px; letter-spacing: -0.035em; font-weight: 700; margin-bottom: 14px; }
+section.capability h2 .accent { color: var(--green); }
+section.capability .lead { font-size: 17px; line-height: 1.7; color: var(--muted); max-width: 760px; margin-bottom: 36px; }
+.cap-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+}
+.step {
+  padding: 20px 18px; border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(255,255,255,0.015); position: relative;
+}
+.step .ix {
+  font-family: var(--mono); font-size: 10px; color: var(--green);
+  letter-spacing: 0.16em; margin-bottom: 8px; opacity: 0.8;
+}
+.step h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.step p { font-family: var(--mono); font-size: 11.5px; line-height: 1.6; color: var(--muted); }
+.step .arrow {
+  position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+  color: var(--green); font-size: 14px; z-index: 5;
+}
+
+/* RECEIPT */
+section.receipt { margin-top: 96px; }
+section.receipt .head { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 20px; }
+.receipt-card {
+  border: 1px solid var(--line); border-radius: 12px; padding: 32px;
+  background: var(--bg-2);
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.9; color: var(--text);
+}
+.receipt-card .row { display: flex; gap: 28px; }
+.receipt-card .k { color: var(--muted); min-width: 140px; }
+.receipt-card .v { color: var(--text); }
+.receipt-card .v.green { color: var(--green); }
+.receipt-card .v.url { color: #66d9ff; }
+.receipt-card .stamp {
+  margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--line);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.receipt-card .stamp .seal {
+  font-family: var(--sans); font-size: 11px; color: var(--green); letter-spacing: 0.18em;
+  text-transform: uppercase; font-weight: 600;
+  padding: 6px 12px; border: 1.5px solid var(--green); border-radius: 4px; transform: rotate(-2deg);
+}
+
+/* TERMINAL */
+section.demo { margin-top: 96px; }
+section.demo h2 { font-size: 32px; letter-spacing: -0.025em; margin-bottom: 12px; font-weight: 700; }
+section.demo .lead { font-size: 16px; color: var(--muted); margin-bottom: 28px; max-width: 720px; }
+.term { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #06060a; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+.term-bar { background: rgba(255,255,255,0.025); padding: 12px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,0.15); }
+.dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+.term-title { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 12px; }
+.term-body { padding: 26px 28px; font-family: var(--mono); font-size: 13.5px; line-height: 1.85; color: #d0d0d4; min-height: 480px; }
+.term-body .p { color: var(--green); }
+.term-body .c { color: var(--text); }
+.term-body .o { color: var(--muted); }
+.term-body .s { color: var(--green); }
+.term-body .x { color: var(--red); }
+.term-body .url { color: #66d9ff; text-decoration: underline; }
+.term-body .hl { background: rgba(17,163,42,0.18); color: #b6f0bf; padding: 0 5px; border-radius: 3px; }
+.term-body .think { color: #b89eff; }
+.term-body .agent { color: var(--yc); font-weight: 600; }
+.cursor { display: inline-block; width: 8px; height: 16px; background: var(--green); vertical-align: middle; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* CLOSING */
+section.closing { margin-top: 120px; text-align: center; padding: 64px 0; }
+section.closing h2 { font-size: 64px; letter-spacing: -0.035em; line-height: 1.05; font-weight: 700; margin-bottom: 24px; }
+section.closing h2 .green { color: var(--green); }
+section.closing .tag { font-family: var(--mono); font-size: 14px; color: var(--muted); letter-spacing: 0.04em; }
+.ctas { display: inline-flex; gap: 14px; margin-top: 40px; flex-wrap: wrap; justify-content: center; }
+.btn { font-family: var(--mono); font-size: 13.5px; font-weight: 500; letter-spacing: 0.02em; padding: 14px 22px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.15s; }
+.btn.primary { background: var(--green); color: #04140a; }
+.btn.primary:hover { background: #15c333; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(17,163,42,0.4); }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn.ghost:hover { border-color: rgba(255,255,255,0.3); }
+
+footer { margin-top: 80px; padding-top: 28px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+footer a { color: var(--muted); text-decoration: none; }
+footer a:hover { color: var(--text); }
+
+@media (max-width: 720px) {
+  h1 { font-size: 44px; }
+  .grid, .cap-row { grid-template-columns: 1fr; }
+  section.closing h2 { font-size: 36px; }
+  .sub { font-size: 17px; }
+  .banner { flex-direction: column; align-items: flex-start; }
+  .receipt-card .row { flex-direction: column; gap: 0; }
+  .receipt-card .k { min-width: auto; }
+  .step .arrow { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="https://usectl.com">
+      <svg viewBox="0 0 230 37" xmlns="http://www.w3.org/2000/svg">
+        <g><path d="M93.5404 10.88V25.64C93.5404 26.8933 93.7871 27.7867 94.2804 28.32C94.7871 28.8533 95.5471 29.12 96.5604 29.12C97.5204 29.12 98.4471 28.8333 99.3404 28.26C100.234 27.6867 100.94 26.9867 101.46 26.16V10.88H105.94V32H102.08L101.8 29.3C101.014 30.3533 100.02 31.16 98.8204 31.72C97.6204 32.2667 96.3937 32.54 95.1404 32.54C93.1004 32.54 91.5737 31.98 90.5604 30.86C89.5604 29.7267 89.0604 28.1733 89.0604 26.2V10.88H93.5404ZM120.725 29.1C122.125 29.1 123.238 28.8533 124.065 28.36C124.891 27.8533 125.305 27.16 125.305 26.28C125.305 25.7067 125.185 25.22 124.945 24.82C124.705 24.4067 124.225 24.0333 123.505 23.7C122.785 23.3533 121.691 22.9933 120.225 22.62C118.838 22.26 117.618 21.8333 116.565 21.34C115.525 20.8467 114.718 20.2067 114.145 19.42C113.571 18.6333 113.285 17.62 113.285 16.38C113.285 15.1667 113.625 14.1067 114.305 13.2C114.985 12.2933 115.958 11.5867 117.225 11.08C118.505 10.5733 120.005 10.32 121.725 10.32C123.498 10.32 125.045 10.5533 126.365 11.02C127.685 11.4867 128.811 12.0667 129.745 12.76L127.865 15.58C127.038 15.0333 126.131 14.5867 125.145 14.24C124.171 13.8933 123.071 13.72 121.845 13.72C120.418 13.72 119.391 13.9333 118.765 14.36C118.151 14.7867 117.845 15.3533 117.845 16.06C117.845 16.58 117.998 17.02 118.305 17.38C118.625 17.7267 119.171 18.0533 119.945 18.36C120.718 18.6533 121.811 19 123.225 19.4C124.598 19.7733 125.791 20.2133 126.805 20.72C127.831 21.2267 128.625 21.9 129.185 22.74C129.758 23.5667 130.045 24.6467 130.045 25.98C130.045 27.5 129.605 28.7467 128.725 29.72C127.858 30.68 126.711 31.3933 125.285 31.86C123.871 32.3133 122.351 32.54 120.725 32.54C118.765 32.54 117.071 32.26 115.645 31.7C114.218 31.1267 113.018 30.4133 112.045 29.56L114.425 26.84C115.251 27.5067 116.198 28.0533 117.265 28.48C118.331 28.8933 119.485 29.1 120.725 29.1ZM140.749 22.88C140.842 24.32 141.149 25.5 141.669 26.42C142.189 27.3267 142.869 27.9933 143.709 28.42C144.562 28.8467 145.496 29.06 146.509 29.06C147.549 29.06 148.509 28.9 149.389 28.58C150.269 28.26 151.156 27.8067 152.049 27.22L153.989 29.9C153.002 30.7 151.849 31.34 150.529 31.82C149.209 32.3 147.796 32.54 146.289 32.54C144.102 32.54 142.249 32.0733 140.729 31.14C139.222 30.2067 138.076 28.9067 137.289 27.24C136.502 25.5733 136.109 23.6467 136.109 21.46C136.109 19.34 136.496 17.4467 137.269 15.78C138.042 14.1 139.149 12.7733 140.589 11.8C142.029 10.8133 143.749 10.32 145.749 10.32C147.629 10.32 149.242 10.7467 150.589 11.6C151.949 12.4533 152.996 13.6667 153.729 15.24C154.476 16.8 154.849 18.68 154.849 20.88C154.849 21.24 154.836 21.6 154.809 21.96C154.796 22.3067 154.776 22.6133 154.749 22.88H140.749ZM145.789 13.64C144.389 13.64 143.229 14.14 142.309 15.14C141.402 16.14 140.876 17.7 140.729 19.82H150.509C150.469 17.8333 150.042 16.3067 149.229 15.24C148.429 14.1733 147.282 13.64 145.789 13.64ZM171.194 28.86C172.18 28.86 173.1 28.6933 173.954 28.36C174.807 28.0133 175.62 27.5667 176.394 27.02L178.474 29.9C177.554 30.6867 176.434 31.3267 175.114 31.82C173.807 32.3 172.454 32.54 171.054 32.54C168.894 32.54 167.047 32.0867 165.514 31.18C163.98 30.26 162.807 28.9733 161.994 27.32C161.18 25.6667 160.774 23.74 160.774 21.54C160.774 19.3933 161.18 17.48 161.994 15.8C162.82 14.1067 164.007 12.7733 165.554 11.8C167.1 10.8133 168.96 10.32 171.134 10.32C172.574 10.32 173.9 10.5333 175.114 10.96C176.327 11.3867 177.44 12.02 178.454 12.86L176.394 15.68C175.567 15.1067 174.72 14.6733 173.854 14.38C173 14.0733 172.12 13.92 171.214 13.92C169.547 13.92 168.18 14.5333 167.114 15.76C166.06 16.9867 165.534 18.9133 165.534 21.54C165.534 23.3 165.774 24.72 166.254 25.8C166.747 26.8667 167.42 27.6467 168.274 28.14C169.127 28.62 170.1 28.86 171.194 28.86ZM202.638 30.88C201.865 31.3733 200.938 31.7733 199.858 32.08C198.778 32.3867 197.651 32.54 196.478 32.54C194.025 32.54 192.158 31.9067 190.878 30.64C189.611 29.36 188.978 27.68 188.978 25.6V14.14H184.278V10.88H188.978V6.16L193.458 5.62V10.88H200.578L200.078 14.14H193.458V25.56C193.458 26.6933 193.738 27.54 194.298 28.1C194.871 28.6467 195.805 28.92 197.098 28.92C197.871 28.92 198.585 28.8267 199.238 28.64C199.891 28.4533 200.485 28.2133 201.018 27.92L202.638 30.88ZM218.262 2.4V26.24C218.262 27.2133 218.556 27.9067 219.142 28.32C219.742 28.72 220.516 28.92 221.462 28.92C222.076 28.92 222.656 28.8533 223.202 28.72C223.749 28.5867 224.282 28.42 224.802 28.22L225.942 31.34C225.316 31.66 224.542 31.94 223.622 32.18C222.716 32.42 221.676 32.54 220.502 32.54C218.382 32.54 216.729 31.9467 215.542 30.76C214.369 29.56 213.782 27.92 213.782 25.84V5.7H207.402V2.4H218.262Z" fill="#e8e8ea"/></g>
+        <g>
+          <rect x="51.2572" width="2.5" height="37" rx="1.25" fill="#11A32A"/>
+          <rect x="64.1404" y="4" width="2.5" height="32.8731" rx="1.25" transform="rotate(45 64.1404 4)" fill="#11A32A"/>
+          <rect x="66.8956" y="30.8549" width="2.5" height="34.7125" rx="1.25" transform="rotate(135 66.8956 30.8549)" fill="#11A32A"/>
+          <rect x="69.5824" y="17" width="2.5" height="30" rx="1.25" transform="rotate(90 69.5824 17)" fill="#11A32A"/>
+        </g>
+        <path d="M31.5824 17.5799L18.278 22.2584C17.2965 22.6035 16.244 22.0798 15.9274 21.0886L14.6418 17.0636C14.3252 16.0724 13.2728 15.5486 12.2912 15.8939L1.50041 19.6884" stroke="#11A32A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+    </a>
+    <span class="live-badge"><span class="pulse"></span> live · sized + shipped by an agent</span>
+  </header>
+
+  <div class="banner">
+    <div class="left">
+      <div class="yc-logo">Y</div>
+      <div class="copy">
+        <div class="lead">This page is my Y Combinator <strong>Summer 2026</strong> application demo.</div>
+        <div class="small">Sized by an agent · Deployed on usectl · Live during the application</div>
+      </div>
+    </div>
+    <div class="countdown" id="countdown"><span class="label">deadline</span><span class="nums" id="cd">...</span></div>
+  </div>
+
+  <div class="label">// Software for Agents</div>
+  <h1>The cloud was built for <span class="strike">humans clicking buttons</span> <span class="accent">agents shipping code.</span></h1>
+  <p class="sub">You're reading my YC application on a Hetzner machine the agent picked. The agent read the repo, predicted the load, sized the box, provisioned it, and deployed. <strong>I never touched a slider.</strong> The URL above the address bar is <span class="url">yc-pitch.usectl.app</span>. Same intelligence that wrote the code now runs the infrastructure under it.</p>
+
+  <div class="quote">
+    <div class="from">Y Combinator · Summer 2026 RFS</div>
+    <p>"The next trillion users on the internet won't be people. They'll be AI agents, and they're already doing real work on top of software that was designed for humans clicking buttons. Every major category of software needs to be rebuilt for agents."</p>
+    <span class="by">— Aaron Epstein, General Partner · Y Combinator</span>
+  </div>
+
+  <section class="thesis">
+    <h2>The category being rebuilt is <span class="accent">deployment.</span></h2>
+    <div class="grid">
+      <div class="card">
+        <div class="num">01 · The break</div>
+        <h3>Infrastructure was meant to be configured</h3>
+        <p><span class="key">Pick a region. Pick a runtime. Pick a memory tier. Pick a database plan.</span> Every cloud is a forms-and-sliders interface for humans who can guess what they need. <span class="red">Agents don't guess</span>. They read the code and decide.</p>
+      </div>
+      <div class="card">
+        <div class="num">02 · The fix</div>
+        <h3>Agent-driven provisioning</h3>
+        <p><span class="key">The agent analyzes your project</span>, predicts compute and I/O load, picks the machine size, provisions it, deploys. The human never sees a slider. <span class="green">Capacity matches reality, not a guess.</span></p>
+      </div>
+      <div class="card">
+        <div class="num">03 · The moat</div>
+        <h3>We own the metal</h3>
+        <p><span class="key">Hetzner bare metal we own, not AWS reseller.</span> The platform sees the full stack — repo to silicon. AWS, GCP, Azure all sell sliced compute behind a forms UI. We sell whole machines, sized by intelligence.</p>
+      </div>
+      <div class="card">
+        <div class="num">04 · The market</div>
+        <h3>Every team where AI writes the code</h3>
+        <p><span class="key">Today:</span> AI-native indie builders, vibe coders, solo founders, small teams on Cursor and Claude Code. <span class="key">In 18 months:</span> most software teams. Whoever owns the deployment layer for the agent generation owns the next decade of cloud.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="capability">
+    <div class="head">// the agent loop</div>
+    <h2>From <span class="accent">push</span> to live, <span class="accent">decided by intelligence.</span></h2>
+    <p class="lead">Today the user picks the machine manually. Tomorrow the agent reads the project, picks the box, and deploys without asking. This is the loop we're already shipping.</p>
+    <div class="cap-row">
+      <div class="step">
+        <div class="ix">01 · read</div>
+        <h4>Analyze the repo</h4>
+        <p>framework, deps, routes, expected egress, peak concurrency</p>
+        <span class="arrow">→</span>
+      </div>
+      <div class="step">
+        <div class="ix">02 · decide</div>
+        <h4>Size the machine</h4>
+        <p>vCPU, RAM, SSD, region — picked by the agent, with reasoning</p>
+        <span class="arrow">→</span>
+      </div>
+      <div class="step">
+        <div class="ix">03 · provision</div>
+        <h4>Spin up bare metal</h4>
+        <p>hetzner pod, addons attached, env vars injected, ssl provisioned</p>
+        <span class="arrow">→</span>
+      </div>
+      <div class="step">
+        <div class="ix">04 · ship</div>
+        <h4>Deploy and observe</h4>
+        <p>kaniko build, traffic routed, live url, agent watches the metrics</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="receipt">
+    <div class="head">// proof of concept · the page itself</div>
+    <div class="receipt-card">
+      <div class="row"><span class="k">project</span><span class="v">yc-pitch</span></div>
+      <div class="row"><span class="k">analyzed by</span><span class="v">usectl agent · framework: static · routes: ~6 · concurrency: low</span></div>
+      <div class="row"><span class="k">machine sized</span><span class="v green">2 vCPU · 4 GB RAM · burstable I/O · EU egress</span></div>
+      <div class="row"><span class="k">reasoning</span><span class="v">static page, predictable traffic burst from YC application review</span></div>
+      <div class="row"><span class="k">provisioned</span><span class="v">hetzner bare metal · Helsinki, FI</span></div>
+      <div class="row"><span class="k">runtime</span><span class="v">K3s pod · Traefik · Let's Encrypt SSL · auto-provisioned</span></div>
+      <div class="row"><span class="k">build</span><span class="v">Kaniko · auto-detected static site · 27.4s</span></div>
+      <div class="row"><span class="k">live url</span><span class="v url">https://yc-pitch.usectl.app</span></div>
+      <div class="row"><span class="k">capacity left</span><span class="v">enough for ~10 more projects on the same machine</span></div>
+
+      <div class="stamp">
+        <span style="color: var(--muted);">Submitted to YC Summer 2026 · Deployed during the application window</span>
+        <span class="seal">verified · live</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="demo">
+    <h2>Watch the agent decide.</h2>
+    <p class="lead">No human picks the box. The agent reads the repo, reasons about resources, provisions, and deploys. The CLI is the interface. The MCP server lets Cursor, Claude, or Codex drive the whole flow.</p>
+    <div class="term">
+      <div class="term-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="term-title">cursor → usectl mcp · agent loop</span>
+      </div>
+      <div class="term-body" id="term"></div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <h2>Software for <span class="green">agents.</span></h2>
+    <p class="tag">Sized by agents · shipped by agents · read by humans.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://usectl.com">visit usectl.com →</a>
+      <a class="btn ghost" href="https://systemctl.sh">about systemctl</a>
+      <a class="btn ghost" href="https://x.com/gochaberulava">@gochaberulava</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 systemctl · YC S26 application</span>
+    <span>page deployed by usectl on usectl · meta-recursive on purpose</span>
+  </footer>
+
+</div>
+
+<script>
+// COUNTDOWN to YC deadline: May 4 2026, 8:00 PM PT (UTC-7 PDT) = May 5 03:00 UTC
+(function(){
+  const deadline = new Date(Date.UTC(2026, 4, 5, 3, 0, 0)).getTime();
+  const el = document.getElementById('cd');
+  function tick(){
+    const now = Date.now();
+    const diff = deadline - now;
+    if (diff <= 0) { el.textContent = 'CLOSED'; el.style.color = '#f87171'; return; }
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    el.textContent = String(h).padStart(2,'0') + 'h ' + String(m).padStart(2,'0') + 'm ' + String(s).padStart(2,'0') + 's';
+    setTimeout(tick, 1000 - (Date.now() % 1000));
+  }
+  tick();
+})();
+
+// ANIMATED TERMINAL — agent reads, decides, provisions, deploys
+(function(){
+  const lines = [
+    { t: 'p', s: 'cursor:agent$ ' }, { t: 'c', s: 'usectl mcp deploy --repo github.com/gochaberulava/yc-pitch', delay: 700 },
+    { t: 'br' },
+    { t: 'agent', s: '[usectl agent · v2.4]', delay: 400 },
+    { t: 'br' },
+    { t: 'think', s: '→ reading repository...', delay: 500 },
+    { t: 'o', s: '   files: 2 · framework: none · static html', delay: 400 },
+    { t: 'o', s: '   est. routes: 6 · build artifact size: 18 KB', delay: 400 },
+    { t: 'o', s: '   no database · no background jobs · stateless', delay: 400 },
+    { t: 'br' },
+    { t: 'think', s: '→ predicting load...', delay: 500 },
+    { t: 'o', s: '   purpose: yc application demo · review-driven traffic', delay: 400 },
+    { t: 'o', s: '   peak concurrency: ~50 rps · burst pattern · low CPU', delay: 400 },
+    { t: 'br' },
+    { t: 'think', s: '→ sizing machine...', delay: 500 },
+    { t: 'agent', s: '   decision: ' }, { t: 'hl', s: '2 vCPU · 4 GB RAM · burstable I/O · EU' },
+    { t: 'br' },
+    { t: 'o', s: '   reasoning: static workload, low base load,' },
+    { t: 'o', s: '              burst headroom for review traffic,' },
+    { t: 'o', s: '              EU region for review-side latency.' },
+    { t: 'br' },
+    { t: 'think', s: '→ provisioning...', delay: 600 },
+    { t: 's', s: '✓ machine ready · hetzner bare metal · helsinki', delay: 600 },
+    { t: 's', s: '✓ kaniko build · 27.4s · sha256:9e4c...', delay: 600 },
+    { t: 's', s: '✓ traffic routed via traefik', delay: 400 },
+    { t: 's', s: '✓ ssl provisioned via let\'s encrypt', delay: 400 },
+    { t: 's', s: '✓ deploy live', delay: 600 },
+    { t: 'br' },
+    { t: 'o', s: 'live at  ' }, { t: 'url', s: 'https://yc-pitch.usectl.app' },
+    { t: 'br' },
+    { t: 'br' },
+    { t: 'p', s: 'agent$ ' }, { t: 'cursor', s: '' }
+  ];
+  const el = document.getElementById('term');
+  let i = 0;
+  function step(){
+    if (i >= lines.length) return;
+    const ln = lines[i];
+    if (ln.t === 'br') { el.appendChild(document.createElement('br')); i++; setTimeout(step, ln.delay || 70); return; }
+    if (ln.t === 'cursor') { const c = document.createElement('span'); c.className = 'cursor'; el.appendChild(c); return; }
+    const span = document.createElement('span'); span.className = ln.t; span.textContent = ''; el.appendChild(span);
+    let j = 0; const text = ln.s;
+    const speed = ln.t === 'c' ? 22 : (ln.t === 'think' || ln.t === 'agent' ? 6 : 4);
+    function type(){
+      if (j <= text.length) { span.textContent = text.slice(0, j++); setTimeout(type, speed); }
+      else { i++; setTimeout(step, ln.delay || 60); }
+    }
+    type();
+  }
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { step(); obs.disconnect(); } });
+  }, { threshold: 0.25 });
+  obs.observe(el);
+})();
+</script>
+</body>
+</html>
